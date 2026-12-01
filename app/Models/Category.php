@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FlushesStatsCache;
 use App\Models\Concerns\HasUniqueSlug;
 use App\Models\Concerns\TracksUserActions;
 use Database\Factories\CategoryFactory;
@@ -19,7 +20,7 @@ use Spatie\Translatable\HasTranslations;
 class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */
-    use HasFactory, HasTranslations, HasUniqueSlug, LogsActivity, SoftDeletes, TracksUserActions;
+    use FlushesStatsCache, HasFactory, HasTranslations, HasUniqueSlug, LogsActivity, SoftDeletes, TracksUserActions;
 
     protected $fillable = [
         'name',

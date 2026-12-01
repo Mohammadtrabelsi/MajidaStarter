@@ -39,7 +39,7 @@ MajidaStarter est un kit de démarrage **Laravel 13 + Livewire 4** prêt à l'em
 
 | Couche              | Technologie                                                        |
 | ------------------- | ------------------------------------------------------------------ |
-| Framework           | Laravel 13 (PHP 8.4, voir [Prérequis](#prérequis))                  |
+| Framework           | Laravel 13 (PHP 8.5, voir [Prérequis](#prérequis))                  |
 | Interface / interactivité | Livewire 4 (composants à fichier unique)                     |
 | Style / build       | Tailwind CSS 4, Vite 8                                             |
 | Authentification et accès | Laravel Auth, Sanctum (jetons API), spatie/laravel-permission |
@@ -52,7 +52,7 @@ MajidaStarter est un kit de démarrage **Laravel 13 + Livewire 4** prêt à l'em
 
 ## Prérequis
 
-- **PHP 8.4** pour correspondre à `composer.lock`. Les versions verrouillées de Symfony 8.1, `spatie/laravel-activitylog` 5 et `spatie/laravel-sitemap` 8.2 exigent PHP 8.4, donc `composer install` échoue sur PHP 8.3. `composer.json` accepte toujours `^8.3` ; sur PHP 8.3, exécutez `composer update` pour résoudre des versions compatibles. La CI tourne sur PHP 8.4.
+- **PHP 8.5**, conforme à `composer.json` (`^8.5`) et `composer.lock`. La CI et l'image Docker utilisent PHP 8.5.
 - Extensions : `mbstring`, `pdo`, `intl` et `bcmath`. La suite de tests nécessite aussi `pdo_sqlite` et `sqlite3`.
 - Composer
 - Node.js 20 ou plus récent et npm (la CI compile avec Node 20)
@@ -98,7 +98,7 @@ Vous préférez les conteneurs ? La pile Docker (PHP-FPM, Nginx, MySQL, phpMyAdm
 - **Mode maintenance** : il se gère depuis **Admin → Paramètres** ; il n'a pas besoin de `php artisan down`.
 - **Contrôles de santé** : pointez vos outils de surveillance vers `/up`. La carte de santé du tableau de bord affiche les mêmes sondes plus en détail.
 - **Mots de passe** : toutes les règles utilisent `Password::defaults()`. En production, elles exigent aussi des majuscules et minuscules, des chiffres, et un mot de passe absent des listes de fuites connues. Hors production, le minimum est de 8 caractères.
-- **Limites de requêtes** : les endpoints `auth/login`, `auth/register` et `auth/token` de l'API autorisent 6 requêtes par minute et par e-mail et adresse IP.
+- **Limites de requêtes** : les endpoints `auth/login`, `auth/register` et `auth/token` de l'API autorisent 6 requêtes par minute et par e-mail et adresse IP ; les autres endpoints authentifiés en autorisent 120 par minute et par utilisateur. La référence complète est dans [`docs/openapi.yaml`](../openapi.yaml).
 
 ### Variables d'environnement
 
@@ -128,6 +128,10 @@ Ce sont les clés qui modifient le comportement du kit lui-même. Le reste corre
 | `PDF_FORMAT` / `PDF_ORIENTATION` | `a4` / `portrait` | Mise en page PDF par défaut |
 | `IMPORT_MAX_KB` / `IMPORT_MAX_ROWS` | `5120` / `5000` | Limites d'envoi pour les imports CSV/XLSX |
 | `MAIL_MAILER` | `log` dans `.env.example` | À définir sur un vrai transport avant d'envoyer les e-mails de vérification ou de réinitialisation |
+| `QUEUE_FAILURE_ALERT_EMAIL` | vide | Envoie un e-mail quand une tâche en file échoue définitivement (les échecs sont toujours journalisés) |
+| `SECURITY_HEADERS_ENABLED` / `SECURITY_HSTS_ENABLED` | `true` / `true` | En-têtes de sécurité ; HSTS n'est envoyé qu'en HTTPS |
+| `SECURITY_CSP_ENABLED` / `SECURITY_CSP_REPORT_ONLY` / `SECURITY_CSP_REPORT_URI` | `true` / `true` / vide | Content-Security-Policy ; en mode rapport seul jusqu'à `SECURITY_CSP_REPORT_ONLY=false` |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | vide / `claude-haiku-5-5` | Extraits et traductions initiales par IA, optionnels (`posts:assist`) |
 | `CRUD_NOTIFICATIONS_ENABLED` | `true` | Active ou désactive les observateurs de notifications CRUD |
 | `ADMIN_EMAIL` / `ADMIN_NAME` / `ADMIN_PASSWORD` | `admin@majidastarter.com` / `Admin User` / `password` | Lues uniquement par `AdminUserSeeder` |
 
@@ -385,16 +389,37 @@ vendor/bin/pint --test # ajoutez --dirty pour ne vérifier que les fichiers modi
 
 # Analyse statique (Larastan / PHPStan)
 composer analyse
+
+# Lint, formatage et tests navigateur du front-end
+npm run lint
+npm run format:check
+npx playwright install chromium   # une fois
+npm run test:e2e                  # démarre sa propre appli SQLite sur le port 8001
 ```
 
 La suite se trouve dans `tests/Feature` et couvre l'authentification et la double authentification, la vérification de l'e-mail, la gestion du profil, la gestion des utilisateurs, articles et catégories, les pages d'administration, l'API REST, les notifications CRUD, le mode maintenance, la recherche, les suppressions logiques et la localisation. Les tests utilisent une base SQLite en mémoire, le cache et l'envoi de mails en mode tableau, et une file synchrone (voir `phpunit.xml`).
 
 ## Intégration continue
 
-Un workflow GitHub Actions (`.github/workflows/ci.yml`) s'exécute à chaque push sur `develop` et `main` et à chaque pull request. Il utilise PHP 8.4 et :
+Un workflow GitHub Actions (`.github/workflows/ci.yml`) s'exécute à chaque push sur `develop` et `main` et à chaque pull request. Il utilise PHP 8.5 et :
 
-- exécute la suite de tests (en compilant d'abord les ressources front-end avec Node 20), et
-- vérifie le style du code avec Pint et exécute l'analyse statique Larastan.
+- exécute la suite de tests (en compilant d'abord les ressources front-end avec Node 20),
+- publie un rapport de couverture,
+- exécute les tests navigateur Playwright,
+- vérifie le style avec Pint, exécute Larastan et contrôle le lint/formatage du JavaScript, et
+- audite les dépendances Composer et npm (`composer audit`, `npm audit`).
+
+Dependabot (`.github/dependabot.yml`) ouvre des PR de mise à jour hebdomadaires pour Composer et npm, et mensuelles pour GitHub Actions et l'image Docker de base.
+
+## Sécurité, observabilité et outillage
+
+- **En-têtes de sécurité** (`config/security.php`, middleware `SecurityHeaders`) : nosniff, frame, referrer et permissions policy sur chaque réponse, HSTS en HTTPS, et une Content-Security-Policy en mode **rapport seul**. Examinez les rapports, puis définissez `SECURITY_CSP_REPORT_ONLY=false` pour l'appliquer.
+- **Limites de débit** : `auth` (6/min par e-mail + IP), `api` (120/min par utilisateur) et `blog` (60/min par IP), définies dans `AppServiceProvider`.
+- **Échecs de file** : journalisés ; définissez `QUEUE_FAILURE_ALERT_EMAIL` pour recevoir aussi un e-mail.
+- **Sauvegardes** : `php artisan backup:verify` ouvre l'archive la plus récente de chaque disque (intégrité du zip + présence du dump de base). Exécuté chaque semaine par le planificateur, code de sortie non nul en cas d'échec.
+- **Assistants IA** : `php artisan posts:assist [--translate]` met en file `AssistPostJob` pour remplir les extraits vides et initialiser les langues manquantes. Définissez `ANTHROPIC_API_KEY` pour utiliser l'IA ; sans clé, l'extrait est tronqué depuis le corps et la traduction est ignorée.
+- **Référence de l'API** : `docs/openapi.yaml` (OpenAPI 3.1). Un test échoue si une route est ajoutée sans être documentée.
+- **Outillage front-end** : `npm run lint`, `npm run format:check` et tests navigateur avec `npx playwright install chromium && npm run test:e2e`.
 
 ## Licence
 

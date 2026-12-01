@@ -20,7 +20,7 @@ Route::get('/robots.txt', RobotsController::class)->name('robots');
 
 Route::view('/about', 'about')->name('about');
 Route::view('/docs', 'docs')->name('docs');
-Route::get('/blog', [BlogController::class, 'index'])->name('blog');
+Route::get('/blog', [BlogController::class, 'index'])->middleware('throttle:blog')->name('blog');
 Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
 
 // RSS feed(s) from config/feed.php ("feeds.blog" → /feed).

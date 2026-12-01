@@ -101,8 +101,6 @@ docker compose up -d --build
 docker compose exec app composer install
 ```
 
-> **Note sur la version de PHP :** `composer.lock` exige PHP 8.4, mais `docker/php/Dockerfile` construit à partir de `php:8.3-fpm-alpine`. Tant que l'image de base n'est pas remplacée par `php:8.4-fpm-alpine`, cette étape échoue avec une erreur de plateforme. Modifiez la ligne `FROM` puis exécutez `docker compose build app` avant d'installer.
-
 ### 6. Compiler les ressources front-end
 
 Le conteneur `app` n'a pas Node.js : compilez les ressources dans un conteneur Node jetable. Node 20 correspond à la CI :
@@ -193,7 +191,7 @@ docker compose restart web
 
 | Service      | Image                | Rôle                                     |
 |--------------|----------------------|------------------------------------------|
-| `app`        | PHP-FPM personnalisé (8.3 actuellement, voir la note) | Exécute Laravel (PHP + Composer) |
+| `app`        | PHP-FPM personnalisé (8.5) | Exécute Laravel (PHP + Composer) |
 | `web`        | nginx:1.27-alpine    | Serveur web, redirige PHP vers `app`     |
 | `db`         | mysql:8.0            | Base de données (Laravel se connecte via `db`) |
 | `phpmyadmin` | phpmyadmin:5         | Interface web de la base de données      |

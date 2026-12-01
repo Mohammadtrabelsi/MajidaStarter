@@ -103,8 +103,6 @@ docker compose up -d --build
 docker compose exec app composer install
 ```
 
-> **ملاحظة حول إصدار PHP:** يتطلب `composer.lock` الإصدار PHP 8.4، لكن `docker/php/Dockerfile` يُبنى من `php:8.3-fpm-alpine`. وإلى أن تُستبدل الصورة الأساسية بـ`php:8.4-fpm-alpine`، ستفشل هذه الخطوة بخطأ في المنصّة. غيّر سطر `FROM` ثم نفّذ `docker compose build app` قبل التثبيت.
-
 ### 6. ابنِ ملفات الواجهة الأمامية
 
 لا تحتوي حاوية `app` على Node.js، لذلك ابنِ الملفات في حاوية Node مؤقتة. يتوافق Node 20 مع CI:
@@ -195,7 +193,7 @@ docker compose restart web
 
 | الخدمة       | الصورة               | الغرض                                    |
 |--------------|----------------------|------------------------------------------|
-| `app`        | PHP-FPM مخصص (8.3 حاليًا، انظر الملاحظة) | يشغّل Laravel (PHP + Composer) |
+| `app`        | PHP-FPM مخصص (8.5) | يشغّل Laravel (PHP + Composer) |
 | `web`        | nginx:1.27-alpine    | خادم الويب، يُحيل طلبات PHP إلى `app`    |
 | `db`         | mysql:8.0            | قاعدة البيانات (يتصل Laravel بها عبر `db`) |
 | `phpmyadmin` | phpmyadmin:5         | واجهة ويب لقاعدة البيانات                |

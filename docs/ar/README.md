@@ -41,7 +41,7 @@ MajidaStarter هو قالب انطلاق جاهز للاستخدام مبني ع
 
 | الطبقة              | التقنية                                                            |
 | ------------------- | ------------------------------------------------------------------ |
-| إطار العمل          | Laravel 13 (PHP 8.4، انظر [المتطلبات](#المتطلبات))                  |
+| إطار العمل          | Laravel 13 (PHP 8.5، انظر [المتطلبات](#المتطلبات))                  |
 | الواجهة والتفاعل    | Livewire 4 (مكونات بملف واحد)                                      |
 | التنسيق والبناء     | Tailwind CSS 4، Vite 8                                             |
 | المصادقة والصلاحيات | Laravel Auth، وSanctum (رموز API)، وspatie/laravel-permission      |
@@ -54,7 +54,7 @@ MajidaStarter هو قالب انطلاق جاهز للاستخدام مبني ع
 
 ## المتطلبات
 
-- **PHP 8.4** ليتطابق مع `composer.lock`. تتطلب الإصدارات المقفلة من Symfony 8.1 و`spatie/laravel-activitylog` 5 و`spatie/laravel-sitemap` 8.2 الإصدار PHP 8.4، لذلك يفشل `composer install` على PHP 8.3. لا يزال `composer.json` يقبل `^8.3`؛ وعلى PHP 8.3 شغّل `composer update` لتحديد إصدارات متوافقة. يعمل CI على PHP 8.4.
+- **PHP 8.5**، بما يتوافق مع `composer.json` (`^8.5`) و`composer.lock`. يعمل CI وصورة Docker على PHP 8.5.
 - الإضافات: `mbstring` و`pdo` و`intl` و`bcmath`. تحتاج مجموعة الاختبارات أيضًا إلى `pdo_sqlite` و`sqlite3`.
 - Composer
 - Node.js 20 أو أحدث وnpm (يبني CI باستخدام Node 20)
@@ -100,7 +100,7 @@ DB_DATABASE=database/database.sqlite
 - **وضع الصيانة** يُدار من **الإدارة ← الإعدادات**، ولا يحتاج إلى `php artisan down`.
 - **فحوصات الصحة**: وجّه أدوات المراقبة إلى `/up`. تعرض بطاقة صحة النظام في لوحة الإدارة الفحوصات نفسها بتفصيل أكبر.
 - **كلمات المرور**: تستخدم كل قواعد كلمة المرور `Password::defaults()`. وفي الإنتاج تشترط أيضًا أحرفًا كبيرة وصغيرة وأرقامًا، وألّا تكون كلمة المرور في قوائم التسريبات المعروفة. خارج الإنتاج الحد الأدنى 8 أحرف.
-- **حدود الطلبات**: تسمح نقاط `auth/login` و`auth/register` و`auth/token` في API بـ6 طلبات في الدقيقة لكل بريد إلكتروني وعنوان IP.
+- **حدود الطلبات**: تسمح نقاط `auth/login` و`auth/register` و`auth/token` في API بـ6 طلبات في الدقيقة لكل بريد إلكتروني وعنوان IP؛ وتسمح بقية النقاط المصادَق عليها بـ120 طلبًا في الدقيقة لكل مستخدم. المرجع الكامل في [`docs/openapi.yaml`](../openapi.yaml).
 
 ### متغيرات البيئة
 
@@ -130,6 +130,10 @@ DB_DATABASE=database/database.sqlite
 | `PDF_FORMAT` / `PDF_ORIENTATION` | `a4` / `portrait` | إعداد صفحة PDF الافتراضي |
 | `IMPORT_MAX_KB` / `IMPORT_MAX_ROWS` | `5120` / `5000` | حدود الرفع لاستيراد CSV/XLSX |
 | `MAIL_MAILER` | `log` في `.env.example` | اضبطه على خدمة بريد حقيقية قبل إرسال رسائل التحقق أو إعادة التعيين |
+| `QUEUE_FAILURE_ALERT_EMAIL` | فارغ | يرسل بريدًا عند فشل مهمة في الطابور نهائيًا (يتم تسجيل الإخفاقات دائمًا) |
+| `SECURITY_HEADERS_ENABLED` / `SECURITY_HSTS_ENABLED` | `true` / `true` | ترويسات الأمان؛ لا يُرسل HSTS إلا عبر HTTPS |
+| `SECURITY_CSP_ENABLED` / `SECURITY_CSP_REPORT_ONLY` / `SECURITY_CSP_REPORT_URI` | `true` / `true` / فارغ | سياسة Content-Security-Policy؛ وضع التقارير فقط حتى تضبط `SECURITY_CSP_REPORT_ONLY=false` |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | فارغ / `claude-haiku-5-5` | مقتطفات وترجمات أولية بالذكاء الاصطناعي (اختياري) عبر `posts:assist` |
 | `CRUD_NOTIFICATIONS_ENABLED` | `true` | يشغّل أو يوقف مراقبي إشعارات CRUD |
 | `ADMIN_EMAIL` / `ADMIN_NAME` / `ADMIN_PASSWORD` | `admin@majidastarter.com` / `Admin User` / `password` | يقرأها `AdminUserSeeder` فقط |
 
@@ -387,16 +391,37 @@ vendor/bin/pint --test # أضف --dirty لفحص الملفات المعدّلة
 
 # التحليل الساكن (Larastan / PHPStan)
 composer analyse
+
+# فحص الواجهة الأمامية وتنسيقها واختبارات المتصفح
+npm run lint
+npm run format:check
+npx playwright install chromium   # مرة واحدة
+npm run test:e2e                  # يشغّل تطبيقه الخاص على SQLite عبر المنفذ 8001
 ```
 
 توجد المجموعة في `tests/Feature` وتغطي المصادقة والتحقق بخطوتين، والتحقق من البريد، وإدارة الملف الشخصي، وإدارة المستخدمين والمقالات والتصنيفات، وصفحات الإدارة، وواجهة REST API، وإشعارات CRUD، ووضع الصيانة، والبحث، والحذف المؤقت، والترجمة. تعمل الاختبارات على قاعدة بيانات SQLite في الذاكرة مع ذاكرة مؤقتة من نوع array وبريد array وطابور متزامن (انظر `phpunit.xml`).
 
 ## التكامل المستمر
 
-يعمل سير عمل GitHub Actions (`.github/workflows/ci.yml`) عند كل push إلى `develop` و`main` وعند كل Pull Request. يستخدم PHP 8.4 ويقوم بما يلي:
+يعمل سير عمل GitHub Actions (`.github/workflows/ci.yml`) عند كل push إلى `develop` و`main` وعند كل Pull Request. يستخدم PHP 8.5 ويقوم بما يلي:
 
-- تشغيل مجموعة الاختبارات (مع بناء ملفات الواجهة الأمامية أولًا باستخدام Node 20)، و
-- فحص نمط الكود باستخدام Pint وتشغيل التحليل الساكن باستخدام Larastan.
+- تشغيل مجموعة الاختبارات (مع بناء ملفات الواجهة الأمامية أولًا باستخدام Node 20)،
+- نشر تقرير التغطية،
+- تشغيل اختبارات المتصفح باستخدام Playwright،
+- فحص النمط باستخدام Pint وتشغيل Larastan وفحص lint وتنسيق JavaScript، و
+- تدقيق اعتماديات Composer وnpm (`composer audit` و`npm audit`).
+
+يفتح Dependabot (`.github/dependabot.yml`) طلبات تحديث أسبوعية لـ Composer وnpm وشهرية لـ GitHub Actions وصورة Docker الأساسية.
+
+## الأمان والمراقبة والأدوات
+
+- **ترويسات الأمان** (`config/security.php` وmiddleware باسم `SecurityHeaders`): nosniff وframe وreferrer وpermissions policy على كل استجابة، وHSTS عبر HTTPS، وسياسة Content-Security-Policy في وضع **التقارير فقط**. راجع التقارير ثم اضبط `SECURITY_CSP_REPORT_ONLY=false` لتطبيقها.
+- **حدود المعدل**: `auth` (6 في الدقيقة لكل بريد + IP) و`api` (120 في الدقيقة لكل مستخدم) و`blog` (60 في الدقيقة لكل IP)، معرّفة في `AppServiceProvider`.
+- **إخفاقات الطابور**: تُسجَّل دائمًا؛ اضبط `QUEUE_FAILURE_ALERT_EMAIL` لتصلك رسالة بريد أيضًا.
+- **النسخ الاحتياطي**: يفتح `php artisan backup:verify` أحدث أرشيف على كل قرص (سلامة zip ووجود نسخة قاعدة البيانات). يعمل أسبوعيًا من المجدول ويُرجع رمز خروج غير صفري عند الفشل.
+- **مساعدات الذكاء الاصطناعي**: يضع `php artisan posts:assist [--translate]` المهمة `AssistPostJob` في الطابور لملء المقتطفات الفارغة وتهيئة اللغات الناقصة. اضبط `ANTHROPIC_API_KEY` لاستخدام الذكاء الاصطناعي؛ وبدونه يُقتطع المقتطف من النص وتُتخطى الترجمة.
+- **مرجع الـ API**: `docs/openapi.yaml` (OpenAPI 3.1). يفشل اختبار إذا أُضيف مسار دون توثيقه.
+- **أدوات الواجهة الأمامية**: `npm run lint` و`npm run format:check` واختبارات المتصفح عبر `npx playwright install chromium && npm run test:e2e`.
 
 ## الرخصة
 

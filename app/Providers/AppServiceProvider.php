@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Listeners\ReportFailedJob;
 use App\Models\Post;
 use App\Observers\CrudNotificationObserver;
 use App\Observers\PostSitemapObserver;
@@ -9,6 +10,8 @@ use App\Services\StructuredDataService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->registerCrudNotifications();
         $this->registerStructuredData();
+
+        Event::listen(JobFailed::class, ReportFailedJob::class);
 
         // Keeps sitemap.xml fresh between scheduled runs (see config/sitemap.php).
         Post::observe(PostSitemapObserver::class);
@@ -103,5 +108,12 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(6)->by($key);
         });
+
+        // Authenticated API traffic: per user (or token), falling back to IP.
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+
+        // Public blog listing / search: cheap to hit, so cap scraping per IP.
+        RateLimiter::for('blog', fn (Request $request) => Limit::perMinute(60)->by((string) $request->ip()));
     }
 }

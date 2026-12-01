@@ -39,7 +39,7 @@ MajidaStarter is a batteries-included **Laravel 13 + Livewire 4** starter kit. I
 
 | Layer              | Technology                                                         |
 | ------------------ | ------------------------------------------------------------------ |
-| Framework          | Laravel 13 (PHP 8.4, see [Requirements](#requirements))            |
+| Framework          | Laravel 13 (PHP 8.5, see [Requirements](#requirements))            |
 | UI / Interactivity | Livewire 4 (single-file components)                                |
 | Styling / Build    | Tailwind CSS 4, Vite 8                                             |
 | Auth & Access      | Laravel Auth, Sanctum (API tokens), spatie/laravel-permission      |
@@ -52,7 +52,7 @@ MajidaStarter is a batteries-included **Laravel 13 + Livewire 4** starter kit. I
 
 ## Requirements
 
-- **PHP 8.4** to match `composer.lock`. The locked Symfony 8.1, `spatie/laravel-activitylog` 5 and `spatie/laravel-sitemap` 8.2 require PHP 8.4, so `composer install` fails on PHP 8.3. `composer.json` still accepts `^8.3`; on PHP 8.3, run `composer update` to resolve compatible versions. CI runs on PHP 8.4.
+- **PHP 8.5**, matching `composer.json` (`^8.5`) and `composer.lock`. CI and the Docker image both run PHP 8.5.
 - Extensions: `mbstring`, `pdo`, `intl` and `bcmath`. The test suite also needs `pdo_sqlite` and `sqlite3`.
 - Composer
 - Node.js 20 or newer & npm (CI builds with Node 20)
@@ -98,7 +98,7 @@ Prefer containers? The Docker stack (PHP-FPM, Nginx, MySQL, phpMyAdmin, Redis) i
 - **Maintenance mode** is controlled from **Admin → Settings**; it does not need `php artisan down`.
 - **Health checks:** point uptime monitors at `/up`. The admin dashboard's system-health card shows the same probes in more detail.
 - **Passwords:** every password rule uses `Password::defaults()`. In production it also requires mixed case, numbers and a password that is not in a known breach list. Outside production the minimum is 8 characters.
-- **Rate limits:** the API's `auth/login`, `auth/register` and `auth/token` endpoints allow 6 requests per minute per email and IP.
+- **Rate limits:** the API's `auth/login`, `auth/register` and `auth/token` endpoints allow 6 requests per minute per email and IP; all other authenticated endpoints allow 120 per minute per user. The full reference is in [`docs/openapi.yaml`](../openapi.yaml).
 
 ### Environment variables
 
@@ -128,6 +128,10 @@ These are the keys that change the starter kit's own behaviour. Everything else 
 | `PDF_FORMAT` / `PDF_ORIENTATION` | `a4` / `portrait` | Default PDF page setup |
 | `IMPORT_MAX_KB` / `IMPORT_MAX_ROWS` | `5120` / `5000` | Upload limits for CSV/XLSX imports |
 | `MAIL_MAILER` | `log` in `.env.example` | Set to a real mailer before sending verification or reset emails |
+| `QUEUE_FAILURE_ALERT_EMAIL` | empty | Mail an alert when a queued job fails permanently (failures are always logged) |
+| `SECURITY_HEADERS_ENABLED` / `SECURITY_HSTS_ENABLED` | `true` / `true` | Security headers; HSTS is only sent over HTTPS |
+| `SECURITY_CSP_ENABLED` / `SECURITY_CSP_REPORT_ONLY` / `SECURITY_CSP_REPORT_URI` | `true` / `true` / empty | Content-Security-Policy; report-only until you set `SECURITY_CSP_REPORT_ONLY=false` |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | empty / `claude-haiku-5-5` | Optional AI excerpts and seed translations (`posts:assist`) |
 | `CRUD_NOTIFICATIONS_ENABLED` | `true` | Turns the CRUD notification observers on or off |
 | `ADMIN_EMAIL` / `ADMIN_NAME` / `ADMIN_PASSWORD` | `admin@majidastarter.com` / `Admin User` / `password` | Read by `AdminUserSeeder` only |
 
@@ -385,16 +389,37 @@ vendor/bin/pint --test # add --dirty to only check changed files, drop --test to
 
 # Static analysis (Larastan / PHPStan)
 composer analyse
+
+# Front-end lint, formatting and browser tests
+npm run lint
+npm run format:check
+npx playwright install chromium   # once
+npm run test:e2e                  # boots its own SQLite app on port 8001
 ```
 
 The suite lives in `tests/Feature` and covers authentication and two-factor, email verification, profile management, user/post/category management, admin pages, the REST API, CRUD notifications, maintenance mode, search, soft deletes and localization. Tests run against an in-memory SQLite database with the array cache, array mail and synchronous queue (see `phpunit.xml`).
 
 ## Continuous Integration
 
-A GitHub Actions workflow (`.github/workflows/ci.yml`) runs on pushes to `develop` and `main` and on every pull request. It uses PHP 8.4 and:
+A GitHub Actions workflow (`.github/workflows/ci.yml`) runs on pushes to `develop` and `main` and on every pull request. It uses PHP 8.5 and:
 
-- runs the test suite (building front-end assets first with Node 20), and
-- checks code style with Pint and runs Larastan static analysis.
+- runs the test suite (building front-end assets first with Node 20),
+- publishes a coverage report,
+- runs the Playwright browser tests,
+- checks code style with Pint, runs Larastan static analysis, and lints/format-checks the JavaScript, and
+- audits Composer and npm dependencies (`composer audit`, `npm audit`).
+
+Dependabot (`.github/dependabot.yml`) opens weekly update PRs for Composer and npm, and monthly ones for GitHub Actions and the Docker base image.
+
+## Security, observability and tooling
+
+- **Security headers** (`config/security.php`, `SecurityHeaders` middleware): nosniff, frame, referrer and permissions policies on every response, HSTS over HTTPS, and a Content-Security-Policy in **report-only** mode. Review the reports, then set `SECURITY_CSP_REPORT_ONLY=false` to enforce it.
+- **Rate limits**: `auth` (6/min per email + IP), `api` (120/min per user) and `blog` (60/min per IP), defined in `AppServiceProvider`.
+- **Queue failures** are logged; set `QUEUE_FAILURE_ALERT_EMAIL` to also get a mail.
+- **Backups**: `php artisan backup:verify` opens the newest archive on each disk (zip integrity + database dump present). It runs weekly from the scheduler and exits non-zero on failure.
+- **AI assists**: `php artisan posts:assist [--translate]` queues `AssistPostJob` to fill empty excerpts and seed missing locales. Set `ANTHROPIC_API_KEY` to use the AI; without it excerpts are trimmed from the body and translation is skipped.
+- **API reference**: `docs/openapi.yaml` (OpenAPI 3.1). A test fails if a route is added without documenting it.
+- **Front-end tooling**: `npm run lint`, `npm run format:check`, and browser tests with `npx playwright install chromium && npm run test:e2e` (boots its own SQLite app on port 8001).
 
 ## License
 

@@ -195,21 +195,31 @@ class UserService
 
     public function stats(): array
     {
-        // Collapse the three created_at counts into a single aggregate query
-        // (the role-based admin count needs its own join, so it stays separate).
-        $counts = User::query()
-            ->selectRaw('count(*) as total')
-            ->selectRaw('sum(case when created_at >= ? then 1 else 0 end) as new_this_week', [now()->subWeek()])
-            ->selectRaw('sum(case when created_at >= ? then 1 else 0 end) as new_today', [now()->startOfDay()])
-            ->toBase()
-            ->first();
+        // The created_at counters are cached briefly and busted on every user
+        // write. The admin count is read live: role changes don't fire user
+        // model events, so caching it could show a stale figure.
+        $cached = User::rememberStats(function (): array {
+            $counts = User::query()
+                ->selectRaw('count(*) as total')
+                ->selectRaw('sum(case when created_at >= ? then 1 else 0 end) as new_this_week', [now()->subWeek()])
+                ->selectRaw('sum(case when created_at >= ? then 1 else 0 end) as new_today', [now()->startOfDay()])
+                ->toBase()
+                ->first();
+
+            return [
+                'total' => (int) ($counts->total ?? 0),
+                'newThisWeek' => (int) ($counts->new_this_week ?? 0),
+                'newToday' => (int) ($counts->new_today ?? 0),
+                'trashed' => User::onlyTrashed()->count(),
+            ];
+        });
 
         return [
-            'total' => (int) ($counts->total ?? 0),
+            'total' => $cached['total'],
             'admins' => User::role('admin')->count(),
-            'newThisWeek' => (int) ($counts->new_this_week ?? 0),
-            'newToday' => (int) ($counts->new_today ?? 0),
-            'trashed' => User::onlyTrashed()->count(),
+            'newThisWeek' => $cached['newThisWeek'],
+            'newToday' => $cached['newToday'],
+            'trashed' => $cached['trashed'],
         ];
     }
 

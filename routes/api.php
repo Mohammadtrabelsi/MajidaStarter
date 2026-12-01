@@ -28,7 +28,7 @@ Route::middleware('throttle:auth')->group(function () {
 });
 
 // Accepts either a bearer token (Sanctum personal access token) or the session cookie.
-Route::middleware('auth:sanctum,web')->group(function () {
+Route::middleware(['auth:sanctum,web', 'throttle:api'])->group(function () {
     Route::delete('auth/token', [AuthController::class, 'revokeToken']);
 
     // ---------------------------------------------------------------------

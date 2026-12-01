@@ -13,6 +13,7 @@ The documentation is available in three languages:
 Other project documentation:
 
 - [docs/spatie-integrations.md](docs/spatie-integrations.md): slugs, SEO, tags, RSS, honeypot, backups, health, PDF and spreadsheets
+- [docs/openapi.yaml](docs/openapi.yaml): OpenAPI 3.1 reference for the JSON API
 - [docs/feature-audit-and-improvements.md](docs/feature-audit-and-improvements.md): feature audit and improvement backlog
 
 ## Quick start
@@ -23,4 +24,4 @@ php artisan db:seed
 composer dev
 ```
 
-Requires PHP 8.4 and Node.js 20. See the main guide for details.
+Requires PHP 8.5 and Node.js 20. See the main guide for details.

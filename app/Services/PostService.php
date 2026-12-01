@@ -243,20 +243,22 @@ class PostService
 
     public function stats(): array
     {
-        // Single aggregate query instead of three separate COUNT statements.
-        $counts = Post::query()
-            ->selectRaw('count(*) as total')
-            ->selectRaw('sum(case when status = ? then 1 else 0 end) as published', [Post::STATUS_PUBLISHED])
-            ->selectRaw('sum(case when status = ? then 1 else 0 end) as drafts', [Post::STATUS_DRAFT])
-            ->toBase()
-            ->first();
+        // Cached briefly and busted on every post write (FlushesStatsCache).
+        return Post::rememberStats(function (): array {
+            $counts = Post::query()
+                ->selectRaw('count(*) as total')
+                ->selectRaw('sum(case when status = ? then 1 else 0 end) as published', [Post::STATUS_PUBLISHED])
+                ->selectRaw('sum(case when status = ? then 1 else 0 end) as drafts', [Post::STATUS_DRAFT])
+                ->toBase()
+                ->first();
 
-        return [
-            'total' => (int) ($counts->total ?? 0),
-            'published' => (int) ($counts->published ?? 0),
-            'drafts' => (int) ($counts->drafts ?? 0),
-            'trashed' => Post::onlyTrashed()->count(),
-        ];
+            return [
+                'total' => (int) ($counts->total ?? 0),
+                'published' => (int) ($counts->published ?? 0),
+                'drafts' => (int) ($counts->drafts ?? 0),
+                'trashed' => Post::onlyTrashed()->count(),
+            ];
+        });
     }
 
     /**
