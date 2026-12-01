@@ -13,6 +13,7 @@ The documentation is available in three languages:
 Other project documentation:
 
 - [docs/spatie-integrations.md](docs/spatie-integrations.md): slugs, SEO, tags, RSS, honeypot, backups, health, PDF and spreadsheets
+- [docs/openapi.yaml](docs/openapi.yaml): OpenAPI 3.1 reference for the JSON API
 - [docs/feature-audit-and-improvements.md](docs/feature-audit-and-improvements.md): feature audit and improvement backlog
 
 ## Quick start
