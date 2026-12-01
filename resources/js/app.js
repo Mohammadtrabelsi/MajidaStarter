@@ -128,10 +128,7 @@ document.addEventListener('livewire:navigated', () => setNavMenu(false));
 function syncThemeLabels() {
     const isDark = document.documentElement.classList.contains('dark');
     document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
-        btn.setAttribute(
-            'aria-label',
-            isDark ? 'Switch to light mode' : 'Switch to dark mode'
-        );
+        btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
     });
 }
 
@@ -142,7 +139,7 @@ document.addEventListener('click', (event) => {
     const isDark = document.documentElement.classList.toggle('dark');
     try {
         localStorage.setItem('theme', isDark ? 'dark' : 'light');
-    } catch (e) {
+    } catch {
         /* storage unavailable — theme still applies for this page */
     }
     syncThemeLabels();
@@ -204,14 +201,12 @@ function wireShowOnListeners() {
         wireShowOnListeners.bound.add(name);
 
         window.addEventListener(name, () => {
-            document
-                .querySelectorAll(`[data-show-on="${name}"]`)
-                .forEach((el) => {
-                    const duration = parseInt(el.getAttribute('data-show-duration') || '3000', 10);
-                    el.classList.add('is-visible');
-                    if (el._hideTimer) clearTimeout(el._hideTimer);
-                    el._hideTimer = setTimeout(() => el.classList.remove('is-visible'), duration);
-                });
+            document.querySelectorAll(`[data-show-on="${name}"]`).forEach((el) => {
+                const duration = parseInt(el.getAttribute('data-show-duration') || '3000', 10);
+                el.classList.add('is-visible');
+                if (el._hideTimer) clearTimeout(el._hideTimer);
+                el._hideTimer = setTimeout(() => el.classList.remove('is-visible'), duration);
+            });
         });
     });
 }

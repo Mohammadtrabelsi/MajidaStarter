@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FlushesStatsCache;
 use App\Models\Concerns\TracksUserActions;
 use App\Notifications\QueuedResetPassword;
 use App\Notifications\QueuedVerifyEmail;
@@ -23,7 +24,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, LogsActivity, Notifiable, SoftDeletes, TracksUserActions;
+    use FlushesStatsCache, HasApiTokens, HasFactory, HasRoles, LogsActivity, Notifiable, SoftDeletes, TracksUserActions;
 
     protected string $guard_name = 'web';
 

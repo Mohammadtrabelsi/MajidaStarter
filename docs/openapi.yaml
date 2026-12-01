@@ -1,0 +1,491 @@
+openapi: 3.1.0
+info:
+  title: MajidaStarter API
+  version: 1.0.0
+  description: |
+    JSON API mirroring the application's service layer. Authenticate with a
+    Sanctum personal access token (`Authorization: Bearer <token>`, issued by
+    `POST /api/auth/token`) or with the session cookie from `POST /api/auth/login`.
+
+    Authenticated endpoints are rate limited (120 requests/minute per user); the
+    auth endpoints allow 6 attempts/minute per email + IP. Validation failures
+    return `422` with an `errors` object. Admin endpoints return `403` without the
+    required permission.
+
+    This file is kept in sync with `routes/api.php` by
+    `tests/Feature/Api/OpenApiSpecTest.php`: adding a route without documenting
+    it fails the test suite.
+servers:
+  - url: /api
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Sanctum personal access token
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: laravel_session
+  schemas:
+    ValidationError:
+      type: object
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+    Translatable:
+      type: object
+      description: Map of locale code (en, ar, fr) to text.
+      additionalProperties: { type: string }
+  responses:
+    Unauthenticated: { description: Missing or invalid credentials }
+    Forbidden: { description: Missing the required permission }
+    Invalid:
+      description: Validation failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ValidationError' }
+    TooManyRequests: { description: Rate limit exceeded }
+paths:
+  /auth/register:
+    post:
+      summary: Register a new account
+      tags: [Auth]
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '201': { description: Created }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /auth/login:
+    post:
+      summary: Sign in (session cookie); supports two_factor_code
+      tags: [Auth]
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /auth/token:
+    post:
+      summary: Issue a Sanctum personal access token
+      tags: [Auth]
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      summary: Revoke the current access token
+      tags: [Auth]
+      security: []
+      responses:
+        '200': { description: OK }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /profile:
+    get:
+      summary: Show the authenticated user
+      tags: [Profile]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      summary: Update name / email
+      tags: [Profile]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      summary: Delete own account
+      tags: [Profile]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /profile/password:
+    put:
+      summary: Change password
+      tags: [Profile]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /categories/options:
+    get:
+      summary: List category options
+      tags: [Categories]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage categories` permission.
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /categories/stats:
+    get:
+      summary: Aggregate category counters
+      tags: [Categories]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage categories` permission.
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /categories:
+    get:
+      summary: List categories
+      tags: [Categories]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage categories` permission.
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      summary: Create a category
+      tags: [Categories]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage categories` permission.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '201': { description: Created }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /categories/{category}:
+    put:
+      summary: Update a category
+      tags: [Categories]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage categories` permission.
+      parameters:
+        - { name: category, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      summary: Delete a category
+      tags: [Categories]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage categories` permission.
+      parameters:
+        - { name: category, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /categories/{category}/restore:
+    post:
+      summary: Restore a soft-deleted category
+      tags: [Categories]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage categories` permission.
+      parameters:
+        - { name: category, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /categories/{category}/force:
+    delete:
+      summary: Permanently delete a category
+      tags: [Categories]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage categories` permission.
+      parameters:
+        - { name: category, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /posts/stats:
+    get:
+      summary: Aggregate post counters
+      tags: [Posts]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage posts` permission.
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /posts:
+    get:
+      summary: List posts
+      tags: [Posts]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage posts` permission.
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      summary: Create a post
+      tags: [Posts]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage posts` permission.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '201': { description: Created }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /posts/{post}:
+    put:
+      summary: Update a post
+      tags: [Posts]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage posts` permission.
+      parameters:
+        - { name: post, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      summary: Delete a post
+      tags: [Posts]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage posts` permission.
+      parameters:
+        - { name: post, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /posts/{post}/restore:
+    post:
+      summary: Restore a soft-deleted post
+      tags: [Posts]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage posts` permission.
+      parameters:
+        - { name: post, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /posts/{post}/force:
+    delete:
+      summary: Permanently delete a post
+      tags: [Posts]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage posts` permission.
+      parameters:
+        - { name: post, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /users/roles:
+    get:
+      summary: List role names
+      tags: [Users]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage users` permission.
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /users/stats:
+    get:
+      summary: Aggregate user counters
+      tags: [Users]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage users` permission.
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /users:
+    get:
+      summary: List users
+      tags: [Users]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage users` permission.
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      summary: Create a user
+      tags: [Users]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage users` permission.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '201': { description: Created }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /users/{user}:
+    put:
+      summary: Update a user
+      tags: [Users]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage users` permission.
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      summary: Delete a user
+      tags: [Users]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage users` permission.
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /users/{user}/restore:
+    post:
+      summary: Restore a soft-deleted user
+      tags: [Users]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage users` permission.
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /users/{user}/force:
+    delete:
+      summary: Permanently delete a user
+      tags: [Users]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage users` permission.
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /users/{user}/toggle-admin:
+    post:
+      summary: Grant or revoke the admin role
+      tags: [Users]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage users` permission.
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /settings:
+    get:
+      summary: Show site settings
+      tags: [Settings]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage settings` permission.
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      summary: Update site settings
+      tags: [Settings]
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      description: Requires the `manage settings` permission.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }

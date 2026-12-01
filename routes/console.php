@@ -33,3 +33,6 @@ if (config('backup.schedule.enabled')) {
     Schedule::command('backup:clean')->dailyAt($backupAt->copy()->addHour()->format('H:i'))->withoutOverlapping()->onOneServer();
     Schedule::command('backup:monitor')->dailyAt($backupAt->copy()->addMinutes(90)->format('H:i'))->onOneServer();
 }
+
+// Weekly proof that the newest backup is a complete, readable archive.
+Schedule::command('backup:verify')->weeklyOn(1, '04:30')->onOneServer();

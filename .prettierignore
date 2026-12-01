@@ -1,0 +1,10 @@
+public
+vendor
+node_modules
+storage
+bootstrap/cache
+resources/views
+playwright-report
+test-results
+package-lock.json
+composer.lock

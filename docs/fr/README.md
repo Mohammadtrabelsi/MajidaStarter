@@ -39,7 +39,7 @@ MajidaStarter est un kit de démarrage **Laravel 13 + Livewire 4** prêt à l'em
 
 | Couche              | Technologie                                                        |
 | ------------------- | ------------------------------------------------------------------ |
-| Framework           | Laravel 13 (PHP 8.4, voir [Prérequis](#prérequis))                  |
+| Framework           | Laravel 13 (PHP 8.5, voir [Prérequis](#prérequis))                  |
 | Interface / interactivité | Livewire 4 (composants à fichier unique)                     |
 | Style / build       | Tailwind CSS 4, Vite 8                                             |
 | Authentification et accès | Laravel Auth, Sanctum (jetons API), spatie/laravel-permission |
@@ -52,7 +52,7 @@ MajidaStarter est un kit de démarrage **Laravel 13 + Livewire 4** prêt à l'em
 
 ## Prérequis
 
-- **PHP 8.4** pour correspondre à `composer.lock`. Les versions verrouillées de Symfony 8.1, `spatie/laravel-activitylog` 5 et `spatie/laravel-sitemap` 8.2 exigent PHP 8.4, donc `composer install` échoue sur PHP 8.3. `composer.json` accepte toujours `^8.3` ; sur PHP 8.3, exécutez `composer update` pour résoudre des versions compatibles. La CI tourne sur PHP 8.4.
+- **PHP 8.5**, conforme à `composer.json` (`^8.5`) et `composer.lock`. La CI et l'image Docker utilisent PHP 8.5.
 - Extensions : `mbstring`, `pdo`, `intl` et `bcmath`. La suite de tests nécessite aussi `pdo_sqlite` et `sqlite3`.
 - Composer
 - Node.js 20 ou plus récent et npm (la CI compile avec Node 20)
@@ -391,7 +391,7 @@ La suite se trouve dans `tests/Feature` et couvre l'authentification et la doubl
 
 ## Intégration continue
 
-Un workflow GitHub Actions (`.github/workflows/ci.yml`) s'exécute à chaque push sur `develop` et `main` et à chaque pull request. Il utilise PHP 8.4 et :
+Un workflow GitHub Actions (`.github/workflows/ci.yml`) s'exécute à chaque push sur `develop` et `main` et à chaque pull request. Il utilise PHP 8.5 et :
 
 - exécute la suite de tests (en compilant d'abord les ressources front-end avec Node 20), et
 - vérifie le style du code avec Pint et exécute l'analyse statique Larastan.

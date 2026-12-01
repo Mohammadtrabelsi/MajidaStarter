@@ -106,20 +106,22 @@ class CategoryService
 
     public function stats(): array
     {
-        // Single aggregate query instead of three separate COUNT statements.
-        $counts = Category::query()
-            ->selectRaw('count(*) as total')
-            ->selectRaw('sum(case when is_active = ? then 1 else 0 end) as active', [true])
-            ->selectRaw('sum(case when is_active = ? then 1 else 0 end) as inactive', [false])
-            ->toBase()
-            ->first();
+        // Cached briefly and busted on every category write (FlushesStatsCache).
+        return Category::rememberStats(function (): array {
+            $counts = Category::query()
+                ->selectRaw('count(*) as total')
+                ->selectRaw('sum(case when is_active = ? then 1 else 0 end) as active', [true])
+                ->selectRaw('sum(case when is_active = ? then 1 else 0 end) as inactive', [false])
+                ->toBase()
+                ->first();
 
-        return [
-            'total' => (int) ($counts->total ?? 0),
-            'active' => (int) ($counts->active ?? 0),
-            'inactive' => (int) ($counts->inactive ?? 0),
-            'trashed' => Category::onlyTrashed()->count(),
-        ];
+            return [
+                'total' => (int) ($counts->total ?? 0),
+                'active' => (int) ($counts->active ?? 0),
+                'inactive' => (int) ($counts->inactive ?? 0),
+                'trashed' => Category::onlyTrashed()->count(),
+            ];
+        });
     }
 
     /**

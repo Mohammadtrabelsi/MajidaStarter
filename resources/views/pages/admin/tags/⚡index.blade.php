@@ -24,8 +24,6 @@ new #[Layout('layouts::app')] #[Title('Tags')] class extends Component
     /** @var array<string, string> locale => name */
     public array $name = [];
 
-    public string $activeLocale = 'en';
-
     public function mount(): void
     {
         $this->authorize('manage tags');
@@ -112,7 +110,6 @@ new #[Layout('layouts::app')] #[Title('Tags')] class extends Component
     {
         $this->editingId = null;
         $this->name = array_fill_keys(array_keys($this->locales), '');
-        $this->activeLocale = Tag::getLocale();
         $this->resetValidation();
     }
 };
@@ -129,19 +126,19 @@ new #[Layout('layouts::app')] #[Title('Tags')] class extends Component
     <form wire:submit="save" class="card ms-stack-16 ms-mb-24">
         <h3 class="ms-mb-0">{{ $editingId ? __('tags.edit_tag') : __('tags.new_tag') }}</h3>
 
-        <div>
+        <div x-data="{ locale: 'en' }">
             <div class="ms-tabs">
                 @foreach ($this->locales as $code => $label)
                     <button
                         type="button"
-                        wire:click="$set('activeLocale', '{{ $code }}')"
-                        @class(['ms-locale-tab', 'active' => $activeLocale === $code])
+                        x-on:click="locale = '{{ $code }}'"
+                        class="ms-locale-tab" x-bind:class="{ active: locale === '{{ $code }}' }"
                     >{{ $label }}</button>
                 @endforeach
             </div>
 
             @foreach ($this->locales as $code => $label)
-                <div @class(['ms-locale-panel', 'active' => $activeLocale === $code])>
+                <div class="ms-locale-panel" x-bind:class="{ active: locale === '{{ $code }}' }">
                     <div class="field ms-mb-0">
                         <x-input-label :for="'tag-name-'.$code" :value="__('tags.name').' ('.$label.')'" />
                         <x-text-input

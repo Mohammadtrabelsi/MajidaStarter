@@ -23,4 +23,4 @@ php artisan db:seed
 composer dev
 ```
 
-Requires PHP 8.4 and Node.js 20. See the main guide for details.
+Requires PHP 8.5 and Node.js 20. See the main guide for details.

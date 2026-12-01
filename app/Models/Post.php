@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FlushesStatsCache;
 use App\Models\Concerns\HasUniqueSlug;
 use App\Models\Concerns\TracksUserActions;
 use Database\Factories\PostFactory;
@@ -27,7 +28,7 @@ use Spatie\Translatable\HasTranslations;
 class Post extends Model implements Feedable
 {
     /** @use HasFactory<PostFactory> */
-    use HasFactory, HasTags, HasTranslations, HasUniqueSlug, LogsActivity, SoftDeletes, TracksUserActions;
+    use FlushesStatsCache, HasFactory, HasTags, HasTranslations, HasUniqueSlug, LogsActivity, SoftDeletes, TracksUserActions;
 
     public const STATUS_DRAFT = 'draft';
 

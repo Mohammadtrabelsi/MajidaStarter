@@ -120,6 +120,13 @@ return [
     |
     */
 
+    /*
+    | When set, every permanently failed job is also mailed to this address
+    | (see App\Listeners\ReportFailedJob). Failures are always logged.
+    */
+
+    'failure_alert_email' => env('QUEUE_FAILURE_ALERT_EMAIL'),
+
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
         'database' => env('DB_CONNECTION', 'sqlite'),

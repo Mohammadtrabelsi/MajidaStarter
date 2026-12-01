@@ -41,7 +41,7 @@ MajidaStarter هو قالب انطلاق جاهز للاستخدام مبني ع
 
 | الطبقة              | التقنية                                                            |
 | ------------------- | ------------------------------------------------------------------ |
-| إطار العمل          | Laravel 13 (PHP 8.4، انظر [المتطلبات](#المتطلبات))                  |
+| إطار العمل          | Laravel 13 (PHP 8.5، انظر [المتطلبات](#المتطلبات))                  |
 | الواجهة والتفاعل    | Livewire 4 (مكونات بملف واحد)                                      |
 | التنسيق والبناء     | Tailwind CSS 4، Vite 8                                             |
 | المصادقة والصلاحيات | Laravel Auth، وSanctum (رموز API)، وspatie/laravel-permission      |
@@ -54,7 +54,7 @@ MajidaStarter هو قالب انطلاق جاهز للاستخدام مبني ع
 
 ## المتطلبات
 
-- **PHP 8.4** ليتطابق مع `composer.lock`. تتطلب الإصدارات المقفلة من Symfony 8.1 و`spatie/laravel-activitylog` 5 و`spatie/laravel-sitemap` 8.2 الإصدار PHP 8.4، لذلك يفشل `composer install` على PHP 8.3. لا يزال `composer.json` يقبل `^8.3`؛ وعلى PHP 8.3 شغّل `composer update` لتحديد إصدارات متوافقة. يعمل CI على PHP 8.4.
+- **PHP 8.5**، بما يتوافق مع `composer.json` (`^8.5`) و`composer.lock`. يعمل CI وصورة Docker على PHP 8.5.
 - الإضافات: `mbstring` و`pdo` و`intl` و`bcmath`. تحتاج مجموعة الاختبارات أيضًا إلى `pdo_sqlite` و`sqlite3`.
 - Composer
 - Node.js 20 أو أحدث وnpm (يبني CI باستخدام Node 20)
@@ -393,7 +393,7 @@ composer analyse
 
 ## التكامل المستمر
 
-يعمل سير عمل GitHub Actions (`.github/workflows/ci.yml`) عند كل push إلى `develop` و`main` وعند كل Pull Request. يستخدم PHP 8.4 ويقوم بما يلي:
+يعمل سير عمل GitHub Actions (`.github/workflows/ci.yml`) عند كل push إلى `develop` و`main` وعند كل Pull Request. يستخدم PHP 8.5 ويقوم بما يلي:
 
 - تشغيل مجموعة الاختبارات (مع بناء ملفات الواجهة الأمامية أولًا باستخدام Node 20)، و
 - فحص نمط الكود باستخدام Pint وتشغيل التحليل الساكن باستخدام Larastan.

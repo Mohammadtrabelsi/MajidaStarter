@@ -39,7 +39,7 @@ MajidaStarter is a batteries-included **Laravel 13 + Livewire 4** starter kit. I
 
 | Layer              | Technology                                                         |
 | ------------------ | ------------------------------------------------------------------ |
-| Framework          | Laravel 13 (PHP 8.4, see [Requirements](#requirements))            |
+| Framework          | Laravel 13 (PHP 8.5, see [Requirements](#requirements))            |
 | UI / Interactivity | Livewire 4 (single-file components)                                |
 | Styling / Build    | Tailwind CSS 4, Vite 8                                             |
 | Auth & Access      | Laravel Auth, Sanctum (API tokens), spatie/laravel-permission      |
@@ -52,7 +52,7 @@ MajidaStarter is a batteries-included **Laravel 13 + Livewire 4** starter kit. I
 
 ## Requirements
 
-- **PHP 8.4** to match `composer.lock`. The locked Symfony 8.1, `spatie/laravel-activitylog` 5 and `spatie/laravel-sitemap` 8.2 require PHP 8.4, so `composer install` fails on PHP 8.3. `composer.json` still accepts `^8.3`; on PHP 8.3, run `composer update` to resolve compatible versions. CI runs on PHP 8.4.
+- **PHP 8.5**, matching `composer.json` (`^8.5`) and `composer.lock`. CI and the Docker image both run PHP 8.5.
 - Extensions: `mbstring`, `pdo`, `intl` and `bcmath`. The test suite also needs `pdo_sqlite` and `sqlite3`.
 - Composer
 - Node.js 20 or newer & npm (CI builds with Node 20)
@@ -391,10 +391,20 @@ The suite lives in `tests/Feature` and covers authentication and two-factor, ema
 
 ## Continuous Integration
 
-A GitHub Actions workflow (`.github/workflows/ci.yml`) runs on pushes to `develop` and `main` and on every pull request. It uses PHP 8.4 and:
+A GitHub Actions workflow (`.github/workflows/ci.yml`) runs on pushes to `develop` and `main` and on every pull request. It uses PHP 8.5 and:
 
 - runs the test suite (building front-end assets first with Node 20), and
 - checks code style with Pint and runs Larastan static analysis.
+
+## Security, observability and tooling
+
+- **Security headers** (`config/security.php`, `SecurityHeaders` middleware): nosniff, frame, referrer and permissions policies on every response, HSTS over HTTPS, and a Content-Security-Policy in **report-only** mode. Review the reports, then set `SECURITY_CSP_REPORT_ONLY=false` to enforce it.
+- **Rate limits**: `auth` (6/min per email + IP), `api` (120/min per user) and `blog` (60/min per IP), defined in `AppServiceProvider`.
+- **Queue failures** are logged; set `QUEUE_FAILURE_ALERT_EMAIL` to also get a mail.
+- **Backups**: `php artisan backup:verify` opens the newest archive on each disk (zip integrity + database dump present). It runs weekly from the scheduler and exits non-zero on failure.
+- **AI assists**: `php artisan posts:assist [--translate]` queues `AssistPostJob` to fill empty excerpts and seed missing locales. Set `ANTHROPIC_API_KEY` to use the AI; without it excerpts are trimmed from the body and translation is skipped.
+- **API reference**: `docs/openapi.yaml` (OpenAPI 3.1). A test fails if a route is added without documenting it.
+- **Front-end tooling**: `npm run lint`, `npm run format:check`, and browser tests with `npx playwright install chromium && npm run test:e2e` (boots its own SQLite app on port 8001).
 
 ## License
 

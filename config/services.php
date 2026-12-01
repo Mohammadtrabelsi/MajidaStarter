@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    // Optional AI assists (App\Services\AiAssistService). Without a key the
+    // excerpt falls back to a plain trim of the body and translation is skipped.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+        'url' => env('ANTHROPIC_API_URL', 'https://api.anthropic.com/v1/messages'),
+    ],
+
 ];

@@ -9,8 +9,6 @@ new class extends Component
 {
     public ?Category $category = null;
 
-    public string $activeLocale = 'en';
-
     public array $name = [];
 
     public array $description = [];
@@ -85,19 +83,19 @@ new class extends Component
 ?>
 
 <form wire:submit="save" class="card ms-stack-24">
-    <div>
+    <div x-data="{ locale: 'en' }">
         <div class="ms-tabs">
             @foreach ($locales as $code => $label)
                 <button
                     type="button"
-                    wire:click="$set('activeLocale', '{{ $code }}')"
-                    @class(['ms-locale-tab', 'active' => $activeLocale === $code])
+                    x-on:click="locale = '{{ $code }}'"
+                    class="ms-locale-tab" x-bind:class="{ active: locale === '{{ $code }}' }"
                 >{{ $label }}</button>
             @endforeach
         </div>
 
         @foreach ($locales as $code => $label)
-            <div @class(['ms-locale-panel', 'active' => $activeLocale === $code])>
+            <div class="ms-locale-panel" x-bind:class="{ active: locale === '{{ $code }}' }">
                 <div class="field ms-mb-0">
                     <x-input-label :for="'name-'.$code" :value="'Name ('.$label.')'" />
                     <x-text-input

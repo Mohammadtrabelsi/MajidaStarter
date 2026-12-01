@@ -120,14 +120,14 @@ The app already uses the best structural Livewire 4 feature — **view-based pag
 - [x] Harden `UserService::deleteOwnAccount()` with `session()->invalidate()` + `regenerateToken()`.
 
 ### Phase 2 (Architectural & Performance Refactoring)
-- [ ] Move `activeLocale` tab state client-side (`wire:show`/`$js`) in `posts/⚡create`, `posts/⚡edit`, `⚡settings`.
-- [ ] Introduce `@island` boundaries around the results tables + stat cards.
-- [ ] Stats: collapsed into single aggregate queries (done). Caching with invalidation is still open.
+- [x] Move `activeLocale` tab state client-side (Alpine `x-data`) in the post, category, tag and settings forms.
+- [ ] Introduce `@island` boundaries around the results tables + stat cards. *(Deferred: needs verification against the running app; stats are now cached, which removes most of the cost.)*
+- [x] Stats: single aggregate queries, cached for 60 s and busted on model writes (`FlushesStatsCache`).
 - [x] Extend `searchPaginated()` in `PostService`/`CategoryService` to match translatable titles/names in every configured locale.
 - [x] Queue email: verification was already queued; password reset is now queued too (`QueuedResetPassword`).
 - [x] Replace duplicated `DomainException` try/catch with a renderable exception (`DomainActionException::render()`; no catch sites remain).
 - [x] Add `PostPolicy` / `CategoryPolicy` and enforce them in the admin screens and the API.
-- [ ] Extract the repeated Alpine flash/toast into one reusable `wire:transition` component.
+- [x] Flash/toast handling is centralised in `components/toast-hub` + `data-autohide` (no per-page Alpine timers remain).
 
 ### Phase 3 (New Feature Rollouts)
 - [x] Public post index + detail pages (`/blog`, `/blog/{slug}`) driven by `published` status, locale, and `published_at`.
@@ -136,7 +136,19 @@ The app already uses the best structural Livewire 4 feature — **view-based pag
 - [x] Wire `Setting::maintenance_mode` to real enforcement (`EnforceMaintenanceMode`).
 - [x] Activity-log export (CSV/JSON, honouring the screen's filters) + scheduled `activitylog:clean`.
 - [x] Cover-image support for posts (upload, replace, remove; stored on the `public` disk).
-- [ ] AI assists (queued): excerpt generation, slug suggestion, seed-translation of `[TODO]` locale placeholders.
+- [x] AI assists (queued): excerpt generation and seed translation via `posts:assist` / `AssistPostJob` (slugs are already derived from the title). Needs `ANTHROPIC_API_KEY` for the AI parts; the excerpt falls back to a trim without it.
+
+### Phase 4 (Hardening & tooling, 2026-12)
+- [x] CI: `composer audit` / `npm audit`, coverage report, ESLint + Prettier, Playwright browser tests, Dependabot.
+- [x] Docs aligned to the real PHP requirement (8.5).
+- [x] OpenAPI spec (`docs/openapi.yaml`) with a test that fails when a route is undocumented.
+- [x] Rate limits for authenticated API traffic and the public blog listing.
+- [x] Security headers middleware (`config/security.php`); CSP ships in report-only mode.
+- [x] Failed queue jobs are logged and optionally mailed (`QUEUE_FAILURE_ALERT_EMAIL`).
+- [x] `backup:verify` opens the newest backup on each disk and is scheduled weekly.
+- [ ] Raise PHPStan above level 5 (needs a local run to fix the new findings).
+- [ ] Sentry/Flare error reporting (needs a new Composer dependency).
+- [ ] `Route::metadata()` for admin nav classification.
 
 ### Added beyond the audit
 - [x] Two-factor authentication (TOTP + recovery codes), enforced at web and API sign-in.
