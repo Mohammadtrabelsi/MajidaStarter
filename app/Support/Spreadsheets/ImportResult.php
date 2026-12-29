@@ -20,6 +20,9 @@ final class ImportResult
     /** Rows ignored because the file exceeded the row limit. */
     public int $skipped = 0;
 
+    /** @var list<array{key: string, total: int, records: list<array{id: int, name: string, missing: list<string>}>}> imported records with missing data */
+    public array $incomplete = [];
+
     public function __construct(private readonly int $maxReportedErrors = 50) {}
 
     /**
@@ -57,6 +60,7 @@ final class ImportResult
             'failed' => $this->failed,
             'skipped' => $this->skipped,
             'errors' => $this->errors,
+            'incomplete' => $this->incomplete,
             'unreported' => $this->unreportedErrors(),
         ];
     }

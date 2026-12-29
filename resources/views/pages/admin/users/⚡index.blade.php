@@ -137,6 +137,8 @@ new #[Layout('layouts::app')] #[Title('Users')] class extends Component
         <div data-autohide="3000" class="tag tag-accent ms-notice">{{ session('status') }}</div>
     @endif
 
+    <livewire:admin.data-check model="user" />
+
     <div class="ms-toolbar">
         <div class="ms-search-field">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="rgba(var(--ink),.5)" stroke-width="1.5" class="ms-input-icon"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4-4"></path></svg>

@@ -22,6 +22,12 @@
         <p class="text-muted ms-fs-13">{{ __('imports.skipped', ['count' => $result['skipped'], 'max' => config('spreadsheets.max_import_rows')]) }}</p>
     @endif
 
+    @foreach ($result['incomplete'] as $report)
+        <div class="tag tag-outline ms-notice" role="alert">
+            {{ __('data_quality.alert_many', ['label' => __('data_quality.models.'.$report['key']), 'count' => $report['total']]) }}
+        </div>
+    @endforeach
+
     @if ($result['errors'] !== [])
         <div class="table-wrap">
             <table class="table">

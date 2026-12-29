@@ -5,8 +5,10 @@ namespace App\Providers;
 use App\Listeners\ReportFailedJob;
 use App\Models\Post;
 use App\Observers\CrudNotificationObserver;
+use App\Observers\IncompleteDataObserver;
 use App\Observers\PostSitemapObserver;
 use App\Services\StructuredDataService;
+use App\Support\DataQuality\IncompleteDataAlerts;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -24,7 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Scoped so that the observer and the importer share one batch.
+        $this->app->scoped(IncompleteDataAlerts::class);
     }
 
     /**
@@ -35,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configurePasswordRules();
         $this->configureRateLimiting();
         $this->registerCrudNotifications();
+        $this->registerIncompleteDataAlerts();
         $this->registerStructuredData();
 
         Event::listen(JobFailed::class, ReportFailedJob::class);
@@ -78,6 +82,16 @@ class AppServiceProvider extends ServiceProvider
 
         foreach (array_keys($models) as $model) {
             $model::observe(CrudNotificationObserver::class);
+        }
+    }
+
+    /**
+     * Alerts on records saved with missing data (config/data_quality.php).
+     */
+    private function registerIncompleteDataAlerts(): void
+    {
+        foreach ((array) config('data_quality.models', []) as $definition) {
+            $definition['model']::observe(IncompleteDataObserver::class);
         }
     }
 
