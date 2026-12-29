@@ -93,4 +93,8 @@ new #[Layout('layouts::app')] #[Title('Import categories')] class extends Compon
     @if ($result)
         <x-admin.import-result :result="$result" />
     @endif
+
+    <div class="ms-mt-8">
+        <livewire:admin.data-check model="category" />
+    </div>
 </div>

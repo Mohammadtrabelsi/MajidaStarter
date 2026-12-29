@@ -77,6 +77,8 @@ new #[Layout('layouts::app')] #[Title('Settings')] class extends Component
         <p class="text-muted ms-note">{{ __('settings.description') }}</p>
     </div>
 
+    <livewire:admin.data-check model="setting" />
+
     <div data-show-on="settings-saved" class="tag tag-accent">
         <span class="ms-block-pad">{{ __('settings.saved') }}</span>
     </div>

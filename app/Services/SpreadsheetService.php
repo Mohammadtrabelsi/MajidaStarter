@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\DomainActionException;
+use App\Support\DataQuality\IncompleteDataAlerts;
 use App\Support\Spreadsheets\ImportResult;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -86,24 +87,27 @@ class SpreadsheetService
             return $result;
         }
 
-        $reader->getRows()
-            ->map(fn (array $row, int $index) => ['line' => $index + 2, 'data' => $row])
-            ->chunk($chunkSize)
-            ->each(function ($chunk) use ($rules, $persist, $result, $maxRows): bool {
-                DB::transaction(function () use ($chunk, $rules, $persist, $result, $maxRows): void {
-                    foreach ($chunk as $row) {
-                        if ($result->processed() >= $maxRows) {
-                            $result->skipped++;
+        // One incomplete-data alert for the whole file, not one per row.
+        $result->incomplete = app(IncompleteDataAlerts::class)->batch(function () use ($reader, $chunkSize, $rules, $persist, $result, $maxRows): void {
+            $reader->getRows()
+                ->map(fn (array $row, int $index) => ['line' => $index + 2, 'data' => $row])
+                ->chunk($chunkSize)
+                ->each(function ($chunk) use ($rules, $persist, $result, $maxRows): bool {
+                    DB::transaction(function () use ($chunk, $rules, $persist, $result, $maxRows): void {
+                        foreach ($chunk as $row) {
+                            if ($result->processed() >= $maxRows) {
+                                $result->skipped++;
 
-                            continue;
+                                continue;
+                            }
+
+                            $this->importRow($row['line'], $this->blankToNull($row['data']), $rules, $persist, $result);
                         }
+                    });
 
-                        $this->importRow($row['line'], $this->blankToNull($row['data']), $rules, $persist, $result);
-                    }
+                    return true;
                 });
-
-                return true;
-            });
+        });
 
         return $result;
     }

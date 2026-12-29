@@ -227,4 +227,6 @@ new #[Layout('layouts::app')] #[Title('Admin Dashboard')] class extends Componen
             </div>
         @endforeach
     </div>
+
+    <livewire:admin.data-check />
 </div>
